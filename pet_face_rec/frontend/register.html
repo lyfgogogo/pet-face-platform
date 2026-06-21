@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>注册宠物 - 寻宠平台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="/js/auth.js"></script>
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <a href="/" class="logo">🐾 寻宠平台</a>
+    <div id="auth-nav"></div>
+    <ul class="nav-links">
+      <li><a href="index.html">首页</a></li>
+      <li><a href="register.html" class="active">注册宠物</a></li>
+      <li><a href="lost.html">发布寻宠</a></li>
+      <li><a href="clue.html">提供线索</a></li>
+      <li><a href="match.html">匹配结果</a></li>
+    </ul>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="container py-8 max-w-2xl mx-auto px-4"
+        x-data="{
+          name: '', species: '猫', breed: '', color: '',
+          files: [], previews: [],
+          loading: false, error: '', result: null,
+          dragover: false,
+
+          handleDrop(e) {
+            this.dragover = false;
+            const dropped = [...e.dataTransfer.files].filter(f => f.type.startsWith('image/'));
+            this.addFiles(dropped);
+          },
+
+          handleSelect(e) {
+            this.addFiles([...e.target.files]);
+            e.target.value = '';
+          },
+
+          addFiles(newFiles) {
+            const remaining = 5 - this.files.length;
+            if (remaining <= 0) { this.error = '最多上传5张照片'; return; }
+            const toAdd = newFiles.slice(0, remaining);
+            toAdd.forEach(f => {
+              this.files.push(f);
+              this.previews.push(URL.createObjectURL(f));
+            });
+            this.error = '';
+          },
+
+          removePhoto(i) {
+            URL.revokeObjectURL(this.previews[i]);
+            this.files.splice(i, 1);
+            this.previews.splice(i, 1);
+          },
+
+          async submit() {
+            if (!this.name.trim()) { this.error = '请填写宠物名称'; return; }
+            if (this.files.length === 0) { this.error = '请至少上传一张照片'; return; }
+            this.error = '';
+            this.loading = true;
+            this.result = null;
+            try {
+              const fd = new FormData();
+              fd.append('owner_id', window.getOwnerId());
+              fd.append('name', this.name.trim());
+              fd.append('species', this.species);
+              fd.append('breed', this.breed.trim());
+              fd.append('color', this.color.trim());
+              this.files.forEach(f => fd.append('photos', f));
+              const res = await window.api.registerPet(fd);
+              this.result = res;
+            } catch (e) {
+              this.error = e.message || '注册失败，请重试';
+            } finally {
+              this.loading = false;
+            }
+          },
+
+          resetForm() {
+            this.name = ''; this.breed = ''; this.color = '';
+            this.files = []; this.previews = [];
+            this.result = null; this.error = '';
+          }
+        }">
+
+    <!-- Page Title -->
+    <h1 class="section-title">🐾 注册宠物</h1>
+    <p class="text-center text-gray-500 mb-6">为您的宠物创建档案，上传清晰照片以便匹配识别</p>
+
+    <!-- Error -->
+    <div x-show="error" x-cloak
+         class="bg-red-50 border border-red-300 text-red-700 px-4 py-3 rounded-lg mb-4 text-sm"
+         x-text="error"></div>
+
+    <!-- Success Result -->
+    <template x-if="result">
+      <div class="card p-6 mb-6 border-2 border-green-300 bg-green-50">
+        <h2 class="text-lg font-bold text-green-700 mb-3">✅ 注册成功！</h2>
+        <div class="space-y-2 text-sm">
+          <p><span class="font-semibold">宠物ID：</span><code class="bg-gray-100 px-2 py-0.5 rounded text-xs" x-text="result.pet_id"></code></p>
+          <p><span class="font-semibold">有效照片：</span><span x-text="result.valid_photos + ' / ' + (result.photos?.length || 0)"></span> 张</p>
+          <p>
+            <span class="font-semibold">图库状态：</span>
+            <span :class="result.gallery_ready ? 'text-green-600' : 'text-yellow-600'"
+                  x-text="result.gallery_ready ? '已就绪 ✓' : '处理中...'"></span>
+          </p>
+          <template x-if="result.errors?.length">
+            <p class="text-orange-600 text-xs mt-1" x-text="'部分照片问题：' + result.errors.join('；')"></p>
+          </template>
+        </div>
+        <div class="flex gap-3 mt-4">
+          <a href="lost.html" class="btn btn-primary btn-sm">发布寻宠 →</a>
+          <button @click="resetForm()" class="btn btn-outline btn-sm">注册新宠物</button>
+        </div>
+      </div>
+    </template>
+
+    <!-- Registration Form -->
+    <form @submit.prevent="submit()" x-show="!result" class="card p-6">
+      <!-- Name -->
+      <div class="form-group">
+        <label>宠物名称 <span class="text-red-500">*</span></label>
+        <input type="text" class="form-input" x-model="name" placeholder="例如：小白、咪咪" required />
+      </div>
+
+      <!-- Species -->
+      <div class="form-group">
+        <label>物种</label>
+        <select class="form-input" x-model="species">
+          <option value="猫">猫</option>
+          <option value="狗">狗</option>
+          <option value="其他">其他</option>
+        </select>
+      </div>
+
+      <!-- Breed -->
+      <div class="form-group">
+        <label>品种 <span class="text-gray-400 text-xs">（可选）</span></label>
+        <input type="text" class="form-input" x-model="breed" placeholder="例如：英短、金毛" />
+      </div>
+
+      <!-- Color -->
+      <div class="form-group">
+        <label>毛色 <span class="text-gray-400 text-xs">（可选）</span></label>
+        <input type="text" class="form-input" x-model="color" placeholder="例如：白色、橘白" />
+      </div>
+
+      <!-- Photo Upload -->
+      <div class="form-group">
+        <label>照片上传 <span class="text-gray-400 text-xs">（1-5张）</span></label>
+        <div class="upload-zone" :class="{ 'dragover': dragover }"
+             @click="$refs.fileInput.click()"
+             @dragover.prevent="dragover = true"
+             @dragleave.prevent="dragover = false"
+             @drop.prevent="handleDrop($event)">
+          <div class="icon">📷</div>
+          <p>点击或拖拽照片到此处</p>
+          <p class="text-xs text-gray-400 mt-1">支持 JPG / PNG，最多 5 张</p>
+        </div>
+        <input type="file" x-ref="fileInput" class="hidden"
+               accept="image/*" multiple @change="handleSelect($event)" />
+      </div>
+
+      <!-- Photo Previews -->
+      <div x-show="previews.length" class="grid grid-cols-3 sm:grid-cols-5 gap-3 mb-4">
+        <template x-for="(src, i) in previews" :key="i">
+          <div class="relative group rounded-lg overflow-hidden border border-gray-200 aspect-square">
+            <img :src="src" class="w-full h-full object-cover" />
+            <button type="button" @click.stop="removePhoto(i)"
+                    class="absolute top-1 right-1 w-6 h-6 bg-red-500 text-white rounded-full text-xs
+                           flex items-center justify-center opacity-0 group-hover:opacity-100
+                           transition-opacity cursor-pointer">✕</button>
+            <div class="absolute bottom-0 left-0 right-0 bg-black/40 text-white text-[10px] text-center py-0.5"
+                 x-text="'照片 ' + (i+1)"></div>
+          </div>
+        </template>
+      </div>
+
+      <!-- Photo count -->
+      <p x-show="files.length" class="text-xs text-gray-500 mb-4 text-right">
+        已选 <span class="font-bold text-amber-600" x-text="files.length"></span> / 5 张
+      </p>
+
+      <!-- Submit -->
+      <button type="submit" class="btn btn-primary w-full" :disabled="loading"
+              :class="{ 'opacity-60 cursor-not-allowed': loading }">
+        <template x-if="loading">
+          <span class="inline-flex items-center gap-2">
+            <span class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+            注册中...
+          </span>
+        </template>
+        <template x-if="!loading">
+          <span>🐾 注册宠物</span>
+        </template>
+      </button>
+    </form>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <p>🐾 寻宠平台 — 用 AI 技术帮助每一只毛孩子回家</p>
+    <p class="mt-1"><a href="index.html">首页</a> · <a href="register.html">注册宠物</a> · <a href="lost.html">发布寻宠</a></p>
+  </footer>
+
+  <script src="js/ui.js"></script>
+  <script type="module">
+    import { registerPet, getOwnerId } from './js/api.js';
+    window.api = { registerPet };
+    window.getOwnerId = getOwnerId;
+  </script>
+</body>
+</html>

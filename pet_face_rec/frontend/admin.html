@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>寻宠平台 - 管理后台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <script src="/js/auth.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            dark: { 50:'#f8fafc',100:'#e2e8f0',200:'#94a3b8',300:'#64748b',400:'#475569',500:'#334155',600:'#1e293b',700:'#0f172a',800:'#0c1322',900:'#060a14' },
+            brand: { 400:'#fb923c',500:'#f97316',600:'#ea580c' },
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background: #0c1322; color: #e2e8f0; font-family: 'Inter', system-ui, sans-serif; }
+    .sidebar { width: 240px; min-height: 100vh; background: #0f172a; border-right: 1px solid rgba(255,255,255,0.06); }
+    .card { background: #1e293b; border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; }
+    .stat-card { transition: transform 0.2s; }
+    .stat-card:hover { transform: translateY(-2px); }
+    .nav-item { transition: all 0.15s; }
+    .nav-item:hover, .nav-item.active { background: rgba(249,115,22,0.1); color: #fb923c; }
+    .badge { padding: 2px 8px; border-radius: 9999px; font-size: 0.75rem; font-weight: 500; }
+    .badge-green { background: rgba(34,197,94,0.15); color: #22c55e; }
+    .badge-yellow { background: rgba(234,179,8,0.15); color: #eab308; }
+    .badge-red { background: rgba(239,68,68,0.15); color: #ef4444; }
+    .badge-blue { background: rgba(59,130,246,0.15); color: #3b82f6; }
+    .badge-gray { background: rgba(148,163,184,0.15); color: #94a3b8; }
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; padding: 12px 16px; font-size: 0.75rem; text-transform: uppercase; color: #64748b; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    td { padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 0.875rem; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+    .btn { padding: 6px 16px; border-radius: 8px; font-size: 0.8rem; font-weight: 500; cursor: pointer; transition: all 0.15s; border: none; }
+    .btn-primary { background: #f97316; color: white; }
+    .btn-primary:hover { background: #ea580c; }
+    .btn-ghost { background: transparent; color: #94a3b8; border: 1px solid rgba(255,255,255,0.1); }
+    .btn-ghost:hover { background: rgba(255,255,255,0.05); color: #e2e8f0; }
+    .btn-danger { background: rgba(239,68,68,0.15); color: #ef4444; }
+    .btn-danger:hover { background: rgba(239,68,68,0.25); }
+    .search-input { background: #0f172a; border: 1px solid rgba(255,255,255,0.1); color: #e2e8f0; padding: 8px 12px 8px 36px; border-radius: 8px; font-size: 0.875rem; width: 260px; }
+    .search-input:focus { outline: none; border-color: #f97316; }
+    .pagination { display: flex; gap: 4px; align-items: center; }
+    .page-btn { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 6px; font-size: 0.8rem; cursor: pointer; background: transparent; color: #94a3b8; border: 1px solid rgba(255,255,255,0.08); }
+    .page-btn.active { background: #f97316; color: white; border-color: #f97316; }
+    .page-btn:hover:not(.active) { background: rgba(255,255,255,0.05); }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 50; display: flex; align-items: center; justify-content: center; }
+    .modal { background: #1e293b; border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 24px; max-width: 560px; width: 90%; max-height: 80vh; overflow-y: auto; }
+    .detail-row { display: flex; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
+    .detail-label { width: 120px; color: #64748b; font-size: 0.8rem; flex-shrink: 0; }
+    .detail-value { color: #e2e8f0; font-size: 0.875rem; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .fade-in { animation: fadeIn 0.3s ease; }
+  </style>
+</head>
+<body x-data="admin()" x-init="init()">
+
+  <div class="flex">
+    <!-- Sidebar -->
+    <aside class="sidebar flex flex-col py-6 px-4 fixed h-screen">
+      <div class="flex items-center gap-3 mb-8 px-2">
+        <span class="text-2xl">🐾</span>
+        <div>
+          <div class="font-bold text-white text-lg">寻宠平台</div>
+          <div class="text-xs text-dark-200">管理后台</div>
+        </div>
+      </div>
+
+      <nav class="flex-1 space-y-1">
+        <template x-for="item in navItems" :key="item.id">
+          <button @click="switchTab(item.id)"
+                  class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm"
+                  :class="currentTab === item.id ? 'active' : 'text-dark-200'">
+            <i :class="item.icon" class="w-5 text-center"></i>
+            <span x-text="item.label"></span>
+            <span x-show="item.badge" x-text="item.badge"
+                  class="ml-auto badge badge-red text-xs"></span>
+          </button>
+        </template>
+      </nav>
+
+      <div class="mt-auto px-2 text-xs text-dark-300">
+        <div class="flex items-center gap-2 mb-1">
+          <span class="w-2 h-2 rounded-full" :class="systemStatus === 'ok' ? 'bg-green-500' : 'bg-red-500'"></span>
+          <span x-text="systemStatus === 'ok' ? '系统正常' : '系统异常'"></span>
+        </div>
+        <div x-text="'AI: ' + aiStatus"></div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="ml-60 flex-1 p-6 min-h-screen">
+      <!-- Header -->
+      <div class="flex items-center justify-between mb-6">
+        <h1 class="text-xl font-bold text-white" x-text="navItems.find(i => i.id === currentTab)?.label || ''"></h1>
+        <div class="flex items-center gap-3">
+          <div class="relative">
+            <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-dark-300 text-sm"></i>
+            <input type="text" placeholder="搜索..." class="search-input" x-model="searchQuery" @input.debounce.300ms="onSearch()">
+          </div>
+          <button @click="refreshCurrent()" class="btn btn-ghost"><i class="fas fa-refresh"></i></button>
+        </div>
+      </div>
+
+      <!-- Dashboard -->
+      <div x-show="currentTab === 'dashboard'" class="fade-in">
+        <!-- Stats Grid -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <div class="card stat-card p-5">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-dark-200 text-sm">注册宠物</span>
+              <span class="w-10 h-10 rounded-lg bg-brand-500/10 flex items-center justify-center text-brand-400"><i class="fas fa-cat"></i></span>
+            </div>
+            <div class="text-2xl font-bold text-white" x-text="stats.total_pets || 0"></div>
+            <div class="text-xs text-dark-300 mt-1">本周新增 <span class="text-brand-400" x-text="stats.new_pets_week || 0"></span></div>
+          </div>
+          <div class="card stat-card p-5">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-dark-200 text-sm">走失中</span>
+              <span class="w-10 h-10 rounded-lg bg-red-500/10 flex items-center justify-center text-red-400"><i class="fas fa-search-location"></i></span>
+            </div>
+            <div class="text-2xl font-bold text-white" x-text="stats.searching || 0"></div>
+            <div class="text-xs text-dark-300 mt-1">总计 <span x-text="stats.total_lost || 0"></span> 条报告</div>
+          </div>
+          <div class="card stat-card p-5">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-dark-200 text-sm">线索提交</span>
+              <span class="w-10 h-10 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-400"><i class="fas fa-lightbulb"></i></span>
+            </div>
+            <div class="text-2xl font-bold text-white" x-text="stats.total_clues || 0"></div>
+            <div class="text-xs text-dark-300 mt-1">本周新增 <span class="text-blue-400" x-text="stats.new_clues_week || 0"></span></div>
+          </div>
+          <div class="card stat-card p-5">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-dark-200 text-sm">匹配成功</span>
+              <span class="w-10 h-10 rounded-lg bg-green-500/10 flex items-center justify-center text-green-400"><i class="fas fa-check-circle"></i></span>
+            </div>
+            <div class="text-2xl font-bold text-white" x-text="stats.confirmed_matches || 0"></div>
+            <div class="text-xs text-dark-300 mt-1">匹配率 <span class="text-green-400" x-text="(stats.match_rate || 0) + '%'"></span></div>
+          </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+          <div class="card p-5">
+            <h3 class="text-sm font-medium text-dark-200 mb-4">Gallery 状态</h3>
+            <div class="flex items-center gap-6">
+              <div class="w-32 h-32"><canvas id="galleryChart"></canvas></div>
+              <div class="space-y-3">
+                <div><span class="badge badge-green">就绪</span> <span class="text-white ml-2" x-text="stats.gallery_ready || 0"></span></div>
+                <div><span class="badge badge-yellow">待处理</span> <span class="text-white ml-2" x-text="stats.gallery_pending || 0"></span></div>
+                <div><span class="badge badge-gray">总计</span> <span class="text-white ml-2" x-text="stats.total_pets || 0"></span></div>
+              </div>
+            </div>
+          </div>
+          <div class="card p-5">
+            <h3 class="text-sm font-medium text-dark-200 mb-4">AI 服务状态</h3>
+            <div class="space-y-3">
+              <div class="detail-row"><span class="detail-label">检测器</span><span class="detail-value"><span class="badge" :class="sysInfo.ai_details?.detector_loaded ? 'badge-green' : 'badge-red'" x-text="sysInfo.ai_details?.detector_loaded ? '已加载' : '未加载'"></span></span></div>
+              <div class="detail-row"><span class="detail-label">识别器</span><span class="detail-value"><span class="badge" :class="sysInfo.ai_details?.recognizer_loaded ? 'badge-green' : 'badge-red'" x-text="sysInfo.ai_details?.recognizer_loaded ? '已加载' : '未加载'"></span></span></div>
+              <div class="detail-row"><span class="detail-label">Gallery</span><span class="detail-value" x-text="sysInfo.ai_details?.gallery_backend || '-'"></span></div>
+              <div class="detail-row"><span class="detail-label">数据库</span><span class="detail-value"><span class="badge" :class="sysInfo.database === 'healthy' ? 'badge-green' : 'badge-red'" x-text="sysInfo.database || '-'"></span></span></div>
+              <div class="detail-row"><span class="detail-label">服务器时间</span><span class="detail-value text-xs" x-text="sysInfo.server_time || '-'"></span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="card p-5">
+          <h3 class="text-sm font-medium text-dark-200 mb-4">最近匹配</h3>
+          <table>
+            <thead><tr><th>宠物</th><th>相似度</th><th>置信度</th><th>反馈</th><th>时间</th></tr></thead>
+            <tbody>
+              <template x-for="m in recentMatches" :key="m.match_id">
+                <tr>
+                  <td class="text-white" x-text="m.pet_name"></td>
+                  <td><span class="text-brand-400 font-mono" x-text="(m.similarity * 100).toFixed(1) + '%'"></span></td>
+                  <td><span class="badge" :class="m.confidence === 'high' ? 'badge-green' : m.confidence === 'medium' ? 'badge-yellow' : 'badge-gray'" x-text="m.confidence"></span></td>
+                  <td><span class="badge" :class="m.owner_feedback === 'yes' ? 'badge-green' : m.owner_feedback === 'no' ? 'badge-red' : 'badge-yellow'" x-text="m.owner_feedback === 'yes' ? '确认' : m.owner_feedback === 'no' ? '否认' : '待确认'"></span></td>
+                  <td class="text-dark-300 text-xs" x-text="formatTime(m.created_at)"></td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Pets Management -->
+      <div x-show="currentTab === 'pets'" class="fade-in">
+        <div class="card">
+          <div class="flex items-center justify-between p-4 border-b border-white/5">
+            <div class="flex items-center gap-2">
+              <select x-model="petFilter" @change="loadPets()" class="bg-dark-700 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-dark-100">
+                <option value="">全部状态</option>
+                <option value="normal">正常</option>
+                <option value="lost">走失</option>
+              </select>
+            </div>
+          </div>
+          <table>
+            <thead><tr><th>宠物ID</th><th>名字</th><th>品种</th><th>颜色</th><th>状态</th><th>Gallery</th><th>注册时间</th><th>操作</th></tr></thead>
+            <tbody>
+              <template x-for="p in pets" :key="p.pet_id">
+                <tr>
+                  <td class="font-mono text-xs text-dark-300" x-text="p.pet_id.substring(0,8) + '...'"></td>
+                  <td class="text-white font-medium" x-text="p.name"></td>
+                  <td x-text="p.breed || '-'"></td>
+                  <td x-text="p.color || '-'"></td>
+                  <td><span class="badge" :class="p.status === 'lost' ? 'badge-red' : 'badge-green'" x-text="p.status === 'lost' ? '走失' : '正常'"></span></td>
+                  <td><span class="badge" :class="p.gallery_status === 'ready' ? 'badge-green' : 'badge-yellow'" x-text="p.gallery_status"></span></td>
+                  <td class="text-xs text-dark-300" x-text="formatTime(p.created_at)"></td>
+                  <td>
+                    <div class="flex gap-1">
+                      <button @click="viewPet(p.pet_id)" class="btn btn-ghost text-xs py-1 px-2"><i class="fas fa-eye"></i></button>
+                      <button @click="deletePet(p.pet_id, p.name)" class="btn btn-danger text-xs py-1 px-2"><i class="fas fa-trash"></i></button>
+                    </div>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+          <div class="flex items-center justify-between p-4 border-t border-white/5">
+            <span class="text-sm text-dark-300">共 <span x-text="petsTotal"></span> 条</span>
+            <div class="pagination">
+              <button @click="petsPage > 1 && (petsPage--, loadPets())" class="page-btn" :disabled="petsPage <= 1"><i class="fas fa-chevron-left text-xs"></i></button>
+              <span class="text-sm text-dark-200 px-2" x-text="petsPage + ' / ' + Math.ceil(petsTotal / 20)"></span>
+              <button @click="petsPage < Math.ceil(petsTotal/20) && (petsPage++, loadPets())" class="page-btn"><i class="fas fa-chevron-right text-xs"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lost Reports -->
+      <div x-show="currentTab === 'lost'" class="fade-in">
+        <div class="card">
+          <div class="flex items-center justify-between p-4 border-b border-white/5">
+            <select x-model="lostFilter" @change="loadLost()" class="bg-dark-700 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-dark-100">
+              <option value="">全部状态</option>
+              <option value="searching">搜索中</option>
+              <option value="found">已找到</option>
+              <option value="closed">已关闭</option>
+            </select>
+          </div>
+          <table>
+            <thead><tr><th>宠物</th><th>品种</th><th>走失时间</th><th>走失地点</th><th>状态</th><th>操作</th></tr></thead>
+            <tbody>
+              <template x-for="l in lostRecords" :key="l.lost_id">
+                <tr>
+                  <td class="text-white font-medium" x-text="l.pet_name"></td>
+                  <td x-text="l.pet_breed || '-'"></td>
+                  <td class="text-xs" x-text="l.lost_time"></td>
+                  <td class="max-w-xs truncate" x-text="l.lost_location"></td>
+                  <td>
+                    <span class="badge" :class="l.status === 'searching' ? 'badge-yellow' : l.status === 'found' ? 'badge-green' : 'badge-gray'"
+                          x-text="l.status === 'searching' ? '搜索中' : l.status === 'found' ? '已找到' : '已关闭'"></span>
+                  </td>
+                  <td>
+                    <div class="flex gap-1">
+                      <button x-show="l.status === 'searching'" @click="updateLostStatus(l.lost_id, 'found')" class="btn btn-primary text-xs py-1 px-2">标记找到</button>
+                      <button x-show="l.status === 'searching'" @click="updateLostStatus(l.lost_id, 'closed')" class="btn btn-ghost text-xs py-1 px-2">关闭</button>
+                    </div>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+          <div class="flex items-center justify-between p-4 border-t border-white/5">
+            <span class="text-sm text-dark-300">共 <span x-text="lostTotal"></span> 条</span>
+            <div class="pagination">
+              <button @click="lostPage > 1 && (lostPage--, loadLost())" class="page-btn"><i class="fas fa-chevron-left text-xs"></i></button>
+              <span class="text-sm text-dark-200 px-2" x-text="lostPage + ' / ' + Math.ceil(lostTotal / 20)"></span>
+              <button @click="lostPage < Math.ceil(lostTotal/20) && (lostPage++, loadLost())" class="page-btn"><i class="fas fa-chevron-right text-xs"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Clues -->
+      <div x-show="currentTab === 'clues'" class="fade-in">
+        <div class="card">
+          <div class="flex items-center justify-between p-4 border-b border-white/5">
+            <select x-model="clueFilter" @change="loadClues()" class="bg-dark-700 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-dark-100">
+              <option value="">全部状态</option>
+              <option value="pending">待处理</option>
+              <option value="processing">处理中</option>
+              <option value="done">已完成</option>
+              <option value="failed">失败</option>
+            </select>
+          </div>
+          <table>
+            <thead><tr><th>线索ID</th><th>发现地点</th><th>发现时间</th><th>质量分</th><th>状态</th><th>重试</th><th>操作</th></tr></thead>
+            <tbody>
+              <template x-for="c in clues" :key="c.clue_id">
+                <tr>
+                  <td class="font-mono text-xs text-dark-300" x-text="c.clue_id.substring(0,8) + '...'"></td>
+                  <td class="max-w-xs truncate" x-text="c.found_location"></td>
+                  <td class="text-xs" x-text="c.found_time"></td>
+                  <td x-text="c.quality_score ? c.quality_score.toFixed(2) : '-'"></td>
+                  <td>
+                    <span class="badge" :class="{'badge-yellow': c.process_status==='pending', 'badge-blue': c.process_status==='processing', 'badge-green': c.process_status==='done', 'badge-red': c.process_status==='failed'}"
+                          x-text="{'pending':'待处理','processing':'处理中','done':'已完成','failed':'失败'}[c.process_status] || c.process_status"></span>
+                  </td>
+                  <td class="text-xs" x-text="c.retry_count || 0"></td>
+                  <td>
+                    <div class="flex gap-1">
+                      <button x-show="c.process_status === 'failed'" @click="retryClue(c.clue_id)" class="btn btn-primary text-xs py-1 px-2">重试</button>
+                      <button @click="viewClueMatches(c.clue_id)" class="btn btn-ghost text-xs py-1 px-2"><i class="fas fa-eye"></i></button>
+                    </div>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+          <div class="flex items-center justify-between p-4 border-t border-white/5">
+            <span class="text-sm text-dark-300">共 <span x-text="cluesTotal"></span> 条</span>
+            <div class="pagination">
+              <button @click="cluesPage > 1 && (cluesPage--, loadClues())" class="page-btn"><i class="fas fa-chevron-left text-xs"></i></button>
+              <span class="text-sm text-dark-200 px-2" x-text="cluesPage + ' / ' + Math.ceil(cluesTotal / 20)"></span>
+              <button @click="cluesPage < Math.ceil(cluesTotal/20) && (cluesPage++, loadClues())" class="page-btn"><i class="fas fa-chevron-right text-xs"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Matches -->
+      <div x-show="currentTab === 'matches'" class="fade-in">
+        <div class="card">
+          <div class="flex items-center justify-between p-4 border-b border-white/5">
+            <select x-model="matchFilter" @change="loadMatches()" class="bg-dark-700 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-dark-100">
+              <option value="">全部反馈</option>
+              <option value="pending">待确认</option>
+              <option value="yes">已确认</option>
+              <option value="no">已否认</option>
+            </select>
+          </div>
+          <table>
+            <thead><tr><th>宠物</th><th>线索来源</th><th>相似度</th><th>置信度</th><th>主人反馈</th><th>审核</th><th>时间</th></tr></thead>
+            <tbody>
+              <template x-for="m in matches" :key="m.match_id">
+                <tr>
+                  <td class="text-white font-medium" x-text="m.pet_name"></td>
+                  <td class="text-xs text-dark-300 max-w-xs truncate" x-text="m.found_location"></td>
+                  <td><span class="text-brand-400 font-mono" x-text="(m.similarity * 100).toFixed(1) + '%'"></span></td>
+                  <td><span class="badge" :class="m.confidence === 'high' ? 'badge-green' : m.confidence === 'medium' ? 'badge-yellow' : 'badge-gray'" x-text="m.confidence"></span></td>
+                  <td><span class="badge" :class="m.owner_feedback === 'yes' ? 'badge-green' : m.owner_feedback === 'no' ? 'badge-red' : 'badge-yellow'" x-text="{'yes':'确认','no':'否认','pending':'待确认'}[m.owner_feedback] || m.owner_feedback"></span></td>
+                  <td><span class="badge" :class="m.review_status === 'confirmed' ? 'badge-green' : 'badge-gray'" x-text="m.review_status"></span></td>
+                  <td class="text-xs text-dark-300" x-text="formatTime(m.created_at)"></td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+          <div class="flex items-center justify-between p-4 border-t border-white/5">
+            <span class="text-sm text-dark-300">共 <span x-text="matchesTotal"></span> 条</span>
+            <div class="pagination">
+              <button @click="matchesPage > 1 && (matchesPage--, loadMatches())" class="page-btn"><i class="fas fa-chevron-left text-xs"></i></button>
+              <span class="text-sm text-dark-200 px-2" x-text="matchesPage + ' / ' + Math.ceil(matchesTotal / 20)"></span>
+              <button @click="matchesPage < Math.ceil(matchesTotal/20) && (matchesPage++, loadMatches())" class="page-btn"><i class="fas fa-chevron-right text-xs"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- System -->
+      <div x-show="currentTab === 'system'" class="fade-in">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="card p-5">
+            <h3 class="text-sm font-medium text-dark-200 mb-4"><i class="fas fa-server mr-2"></i>服务状态</h3>
+            <div class="space-y-3">
+              <div class="flex items-center justify-between py-2 border-b border-white/5">
+                <span>Backend API</span>
+                <span class="badge badge-green">运行中</span>
+              </div>
+              <div class="flex items-center justify-between py-2 border-b border-white/5">
+                <span>AI Service</span>
+                <span class="badge" :class="sysInfo.ai_service === 'healthy' ? 'badge-green' : 'badge-red'" x-text="sysInfo.ai_service === 'healthy' ? '运行中' : '异常'"></span>
+              </div>
+              <div class="flex items-center justify-between py-2 border-b border-white/5">
+                <span>MySQL</span>
+                <span class="badge" :class="sysInfo.database === 'healthy' ? 'badge-green' : 'badge-red'" x-text="sysInfo.database === 'healthy' ? '运行中' : '异常'"></span>
+              </div>
+              <div class="flex items-center justify-between py-2">
+                <span>Gallery Backend</span>
+                <span class="badge badge-blue" x-text="sysInfo.ai_details?.gallery_backend || '-'"></span>
+              </div>
+            </div>
+          </div>
+          <div class="card p-5">
+            <h3 class="text-sm font-medium text-dark-200 mb-4"><i class="fas fa-brain mr-2"></i>AI 模型</h3>
+            <div class="space-y-3">
+              <div class="flex items-center justify-between py-2 border-b border-white/5">
+                <span>猫脸检测器</span>
+                <span class="badge" :class="sysInfo.ai_details?.detector_loaded ? 'badge-green' : 'badge-red'" x-text="sysInfo.ai_details?.detector_loaded ? 'Faster R-CNN 已加载' : '未加载'"></span>
+              </div>
+              <div class="flex items-center justify-between py-2 border-b border-white/5">
+                <span>猫脸识别器</span>
+                <span class="badge" :class="sysInfo.ai_details?.recognizer_loaded ? 'badge-green' : 'badge-red'" x-text="sysInfo.ai_details?.recognizer_loaded ? 'ResNet-18 V2 已加载' : '未加载'"></span>
+              </div>
+              <div class="flex items-center justify-between py-2">
+                <span>Gallery 宠物数</span>
+                <span class="text-white font-bold" x-text="stats.gallery_ready || 0"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Detail Modal -->
+  <div x-show="showModal" @click.self="showModal = false" class="modal-overlay" x-transition>
+    <div class="modal fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-white" x-text="modalTitle"></h3>
+        <button @click="showModal = false" class="text-dark-300 hover:text-white"><i class="fas fa-times"></i></button>
+      </div>
+      <div x-html="modalContent"></div>
+    </div>
+  </div>
+
+  <script>
+    const API = window.location.origin.includes('localhost') ? `http://${window.location.hostname}:28100` : '';
+
+    function admin() {
+      return {
+        currentTab: 'dashboard',
+        searchQuery: '',
+        stats: {},
+        sysInfo: {},
+        systemStatus: 'ok',
+        aiStatus: '-',
+        navItems: [
+          { id: 'dashboard', label: '仪表盘', icon: 'fas fa-chart-pie', badge: 0 },
+          { id: 'pets', label: '宠物管理', icon: 'fas fa-cat', badge: 0 },
+          { id: 'lost', label: '走失报告', icon: 'fas fa-search-location', badge: 0 },
+          { id: 'clues', label: '线索管理', icon: 'fas fa-lightbulb', badge: 0 },
+          { id: 'matches', label: '匹配结果', icon: 'fas fa-link', badge: 0 },
+          { id: 'system', label: '系统状态', icon: 'fas fa-cog', badge: 0 },
+        ],
+        pets: [], petsTotal: 0, petsPage: 1, petFilter: '',
+        lostRecords: [], lostTotal: 0, lostPage: 1, lostFilter: '',
+        clues: [], cluesTotal: 0, cluesPage: 1, clueFilter: '',
+        matches: [], matchesTotal: 0, matchesPage: 1, matchFilter: '',
+        recentMatches: [],
+        showModal: false, modalTitle: '', modalContent: '',
+
+        async init() {
+          await this.loadDashboard();
+          this.loadPets();
+          this.loadLost();
+          this.loadClues();
+          this.loadMatches();
+        },
+
+        switchTab(tab) {
+          this.currentTab = tab;
+          this.searchQuery = '';
+          this.refreshCurrent();
+        },
+
+        refreshCurrent() {
+          const map = { dashboard: 'loadDashboard', pets: 'loadPets', lost: 'loadLost', clues: 'loadClues', matches: 'loadMatches', system: 'loadDashboard' };
+          if (map[this.currentTab]) this[map[this.currentTab]]();
+        },
+
+        onSearch() {
+          if (this.currentTab === 'pets') { this.petsPage = 1; this.loadPets(); }
+        },
+
+        async api(path, opts = {}) {
+          try {
+            const r = await fetch(API + path, opts);
+            return await r.json();
+          } catch (e) { console.error('API error:', e); return null; }
+        },
+
+        async loadDashboard() {
+          this.stats = await this.api('/api/admin/stats') || {};
+          this.sysInfo = await this.api('/api/admin/system') || {};
+          this.systemStatus = this.sysInfo.database === 'healthy' ? 'ok' : 'error';
+          this.aiStatus = this.sysInfo.ai_service === 'healthy' ? '正常' : '异常';
+          this.navItems.find(i => i.id === 'lost').badge = this.stats.searching || 0;
+          const mm = await this.api('/api/admin/matches?size=5') || {};
+          this.recentMatches = mm.items || [];
+          this.$nextTick(() => this.drawCharts());
+        },
+
+        async loadPets() {
+          let url = `/api/admin/pets?page=${this.petsPage}&size=20`;
+          if (this.petFilter) url += `&status=${this.petFilter}`;
+          if (this.searchQuery) url += `&search=${encodeURIComponent(this.searchQuery)}`;
+          const d = await this.api(url) || {};
+          this.pets = d.items || [];
+          this.petsTotal = d.total || 0;
+        },
+
+        async loadLost() {
+          let url = `/api/admin/lost?page=${this.lostPage}&size=20`;
+          if (this.lostFilter) url += `&status=${this.lostFilter}`;
+          const d = await this.api(url) || {};
+          this.lostRecords = d.items || [];
+          this.lostTotal = d.total || 0;
+        },
+
+        async loadClues() {
+          let url = `/api/admin/clues?page=${this.cluesPage}&size=20`;
+          if (this.clueFilter) url += `&status=${this.clueFilter}`;
+          const d = await this.api(url) || {};
+          this.clues = d.items || [];
+          this.cluesTotal = d.total || 0;
+        },
+
+        async loadMatches() {
+          let url = `/api/admin/matches?page=${this.matchesPage}&size=20`;
+          if (this.matchFilter) url += `&feedback=${this.matchFilter}`;
+          const d = await this.api(url) || {};
+          this.matches = d.items || [];
+          this.matchesTotal = d.total || 0;
+        },
+
+        async viewPet(petId) {
+          const d = await this.api(`/api/admin/pets/${petId}`);
+          if (!d) return;
+          this.modalTitle = `宠物详情 — ${d.name}`;
+          this.modalContent = `
+            <div class="space-y-1">
+              <div class="detail-row"><span class="detail-label">ID</span><span class="detail-value font-mono text-xs">${d.pet_id}</span></div>
+              <div class="detail-row"><span class="detail-label">名字</span><span class="detail-value">${d.name}</span></div>
+              <div class="detail-row"><span class="detail-label">品种</span><span class="detail-value">${d.breed || '-'}</span></div>
+              <div class="detail-row"><span class="detail-label">颜色</span><span class="detail-value">${d.color || '-'}</span></div>
+              <div class="detail-row"><span class="detail-label">状态</span><span class="detail-value">${d.status}</span></div>
+              <div class="detail-row"><span class="detail-label">Gallery</span><span class="detail-value">${d.gallery_status}</span></div>
+              <div class="detail-row"><span class="detail-label">主人</span><span class="detail-value">${d.owner_id}</span></div>
+              <div class="detail-row"><span class="detail-label">照片数</span><span class="detail-value">${d.photos?.length || 0}</span></div>
+              <div class="detail-row"><span class="detail-label">走失记录</span><span class="detail-value">${d.lost_records?.length || 0} 条</span></div>
+              <div class="detail-row"><span class="detail-label">匹配历史</span><span class="detail-value">${d.match_history?.length || 0} 条</span></div>
+            </div>`;
+          this.showModal = true;
+        },
+
+        async viewClueMatches(clueId) {
+          const d = await this.api(`/api/matches/${clueId}`);
+          if (!d) return;
+          this.modalTitle = `线索匹配结果`;
+          let rows = (d.matches || []).map(m => `<tr><td class="py-1">${m.pet_id.substring(0,8)}...</td><td class="text-brand-400">${(m.similarity*100).toFixed(1)}%</td><td>${m.confidence}</td><td>${m.owner_feedback}</td></tr>`).join('');
+          this.modalContent = `
+            <p class="text-sm text-dark-300 mb-3">状态: ${d.process_status} | 图片: ${d.image_url || '-'}</p>
+            <table class="w-full"><thead><tr class="text-left text-dark-300 text-xs"><th class="py-1">宠物ID</th><th>相似度</th><th>置信度</th><th>反馈</th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="text-center text-dark-400 py-4">无匹配结果</td></tr>'}</tbody></table>`;
+          this.showModal = true;
+        },
+
+        async deletePet(petId, name) {
+          if (!confirm(`确定要删除宠物 "${name}" 及其所有关联记录吗？此操作不可撤销。`)) return;
+          await this.api(`/api/admin/pets/${petId}`, { method: 'DELETE' });
+          this.loadPets();
+          this.loadDashboard();
+        },
+
+        async updateLostStatus(lostId, status) {
+          await this.api(`/api/admin/lost/${lostId}/status`, {
+            method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status })
+          });
+          this.loadLost();
+          this.loadDashboard();
+        },
+
+        async retryClue(clueId) {
+          await this.api(`/api/admin/clues/${clueId}/retry`, { method: 'POST' });
+          this.loadClues();
+        },
+
+        drawCharts() {
+          const ctx = document.getElementById('galleryChart');
+          if (!ctx) return;
+          if (this._galleryChart) this._galleryChart.destroy();
+          this._galleryChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+              labels: ['就绪', '待处理'],
+              datasets: [{ data: [this.stats.gallery_ready || 0, this.stats.gallery_pending || 0], backgroundColor: ['#22c55e', '#eab308'], borderWidth: 0 }]
+            },
+            options: { responsive: true, plugins: { legend: { display: false } }, cutout: '70%' }
+          });
+        },
+
+        formatTime(iso) {
+          if (!iso) return '-';
+          const d = new Date(iso);
+          return d.toLocaleDateString('zh-CN') + ' ' + d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+        },
+      };
+    }
+  </script>
+</body>
+</html>

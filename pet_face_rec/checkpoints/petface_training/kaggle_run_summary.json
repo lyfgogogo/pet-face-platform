@@ -1,0 +1,41 @@
+{
+  "model_version": "resnet18_v2",
+  "dataset_root": "/kaggle/input/datasets/timost1234/cat-individuals",
+  "identity_root": "/kaggle/input/datasets/timost1234/cat-individuals/cat_individuals_dataset",
+  "work_dir": "/kaggle/working/petface_cat_individual_v2_run",
+  "split_file": "/kaggle/working/petface_cat_individual_v2_run/split.json",
+  "checkpoint_dir": "/kaggle/working/petface_cat_individual_v2_run/checkpoints",
+  "gallery_path": "/kaggle/working/petface_cat_individual_v2_run/gallery.json",
+  "training_history_path": "/kaggle/working/petface_cat_individual_v2_run/training_history.json",
+  "gpu_count": 2,
+  "train_batch_size": 64,
+  "val_batch_size": 32,
+  "num_workers": 4,
+  "amp_enabled": false,
+  "training_summary": {
+    "model_version": "resnet18_v2",
+    "backbone": "ResNet-18 (pretrained)",
+    "img_size": 224,
+    "embedding_size": 512,
+    "arc_margin": 0.3,
+    "arc_scale": 30.0,
+    "warmup_epochs": 5,
+    "num_classes": 433,
+    "train_samples": 10035,
+    "val_samples": 866,
+    "best_acc": 93.99538106235566,
+    "best_stage": "B",
+    "best_epoch": 50,
+    "stage_b_epochs": 50,
+    "stage_c_epochs": 10
+  },
+  "gallery_summary": {
+    "registered": 509,
+    "failed": [],
+    "gallery_count": 509
+  },
+  "bootstrap_pretrained_ckpt": null,
+  "auto_resume": true,
+  "force_restart": true,
+  "resume_checkpoint": null
+}

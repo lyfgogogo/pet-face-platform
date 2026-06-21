@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>匹配结果 - 寻宠平台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <link rel="stylesheet" href="css/style.css">
+  <script>
+    tailwind.config = { theme: { extend: { colors: { amber: { 50:'#fffbeb',100:'#fef3c7',200:'#fde68a',300:'#fcd34d',400:'#fbbf24',500:'#f59e0b',600:'#d97706',700:'#b45309',800:'#92400e',900:'#78350f' } } } } }
+  </script>
+  <script src="/js/auth.js"></script>
+</head>
+<body class="bg-gray-50 text-gray-800 antialiased" x-data="matchPage()" x-init="init()">
+
+  <!-- Navbar -->
+  <nav class="sticky top-0 z-50 bg-white/90 backdrop-blur shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 flex items-center justify-between h-16">
+      <a href="index.html" class="flex items-center gap-2 text-xl font-bold text-amber-600">🐾 <span>寻宠平台</span></a>
+      <div class="hidden md:flex items-center gap-6 text-sm font-medium">
+        <a href="index.html" class="hover:text-amber-600 transition">首页</a>
+        <a href="register.html" class="hover:text-amber-600 transition">注册宠物</a>
+        <a href="lost.html" class="hover:text-amber-600 transition">发布寻宠</a>
+        <a href="clue.html" class="hover:text-amber-600 transition">提交线索</a>
+        <a href="my.html" class="hover:text-amber-600 transition">个人中心</a>
+      </div>
+      <div id="auth-nav"></div>
+      <button @click="mobileOpen = !mobileOpen" class="md:hidden text-2xl text-gray-600">☰</button>
+    </div>
+    <div x-show="mobileOpen" x-transition class="md:hidden bg-white border-t px-4 pb-4 space-y-2 text-sm font-medium">
+      <a href="index.html" class="block py-2 hover:text-amber-600">首页</a>
+      <a href="register.html" class="block py-2 hover:text-amber-600">注册宠物</a>
+      <a href="lost.html" class="block py-2 hover:text-amber-600">发布寻宠</a>
+      <a href="clue.html" class="block py-2 hover:text-amber-600">提交线索</a>
+      <a href="my.html" class="block py-2 hover:text-amber-600">个人中心</a>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="max-w-4xl mx-auto px-4 py-10 min-h-[60vh]">
+    <!-- Loading -->
+    <template x-if="loading">
+      <div class="flex flex-col items-center justify-center py-20">
+        <div class="w-10 h-10 border-4 border-amber-200 border-t-amber-600 rounded-full animate-spin"></div>
+        <p class="mt-4 text-gray-500 text-sm">加载匹配结果中...</p>
+      </div>
+    </template>
+
+    <!-- No clue_id: Manual Input -->
+    <template x-if="!loading && !clueId && !result">
+      <div class="max-w-md mx-auto bg-white rounded-2xl shadow p-8 text-center">
+        <div class="text-5xl mb-4">🔍</div>
+        <h2 class="text-xl font-bold mb-2">输入线索ID查询匹配结果</h2>
+        <p class="text-gray-500 text-sm mb-6">请输入提交线索时获得的线索ID</p>
+        <form @submit.prevent="searchByInput()">
+          <input type="text" x-model="inputClueId" placeholder="请输入线索ID"
+            class="w-full border border-gray-300 rounded-lg px-4 py-3 text-sm focus:ring-2 focus:ring-amber-400 focus:border-amber-400 outline-none mb-4">
+          <button type="submit" :disabled="!inputClueId.trim()"
+            class="w-full bg-amber-600 text-white py-3 rounded-lg font-semibold hover:bg-amber-700 transition disabled:opacity-50">
+            查询匹配结果
+          </button>
+        </form>
+      </div>
+    </template>
+
+    <!-- Results -->
+    <template x-if="!loading && result">
+      <div>
+        <h1 class="text-2xl font-bold mb-6">📋 匹配结果</h1>
+        <!-- Clue Info -->
+        <div class="bg-white rounded-2xl shadow p-6 mb-8">
+          <div class="flex flex-col sm:flex-row gap-6 items-start">
+            <div class="w-full sm:w-48 h-36 rounded-xl overflow-hidden bg-gray-100 flex-shrink-0">
+              <img :src="result.image_url" alt="线索照片" class="w-full h-full object-cover"
+                @error="$el.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2280%22>🐾</text></svg>'">
+            </div>
+            <div class="flex-1 space-y-2">
+              <div><span class="text-sm text-gray-500">线索ID：</span><span class="font-mono text-sm" x-text="result.clue_id"></span></div>
+              <div><span class="text-sm text-gray-500">处理状态：</span><span x-html="statusBadge(result.process_status)"></span></div>
+              <div><span class="text-sm text-gray-500">匹配数量：</span><span class="text-sm font-semibold" x-text="result.matches ? result.matches.length + ' 条' : '—'"></span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Processing Notice -->
+        <template x-if="result.process_status === 'processing' || result.process_status === 'pending'">
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-6 mb-8 text-center">
+            <div class="w-8 h-8 border-3 border-amber-300 border-t-amber-600 rounded-full animate-spin mx-auto mb-3" style="border-width:3px"></div>
+            <p class="text-amber-800 font-medium mb-3">⏳ 匹配进行中，请稍候...</p>
+            <div class="flex gap-3 justify-center">
+              <button @click="loadMatches(clueId)" class="px-5 py-2 bg-amber-600 text-white text-sm rounded-lg hover:bg-amber-700 transition font-medium">🔄 刷新结果</button>
+              <button @click="startAutoRefresh()" x-show="!autoRefreshTimer" class="px-5 py-2 border border-amber-600 text-amber-700 text-sm rounded-lg hover:bg-amber-100 transition font-medium">⏱ 自动刷新</button>
+              <button @click="stopAutoRefresh()" x-show="autoRefreshTimer" class="px-5 py-2 border border-red-400 text-red-600 text-sm rounded-lg hover:bg-red-50 transition font-medium">⏹ 停止 (<span x-text="autoRefreshCountdown"></span>s)</button>
+            </div>
+          </div>
+        </template>
+
+        <!-- No Matches -->
+        <template x-if="result.process_status === 'done' && (!result.matches || result.matches.length === 0)">
+          <div class="bg-white rounded-2xl shadow p-10 text-center">
+            <div class="text-5xl mb-4">😿</div>
+            <p class="text-gray-500 text-lg">暂无匹配结果</p>
+            <p class="text-gray-400 text-sm mt-2">目前没有找到与该线索匹配的宠物记录</p>
+          </div>
+        </template>
+
+        <!-- Match Cards -->
+        <template x-if="result.matches && result.matches.length > 0">
+          <div class="space-y-4">
+            <template x-for="match in sortedMatches" :key="match.match_id">
+              <div class="bg-white rounded-2xl shadow p-6 hover:shadow-md transition">
+                <div class="flex flex-col sm:flex-row gap-6">
+                  <div class="flex-1 space-y-3">
+                    <div class="flex items-center gap-3 flex-wrap">
+                      <h3 class="text-lg font-bold">🐕 宠物ID: <span class="font-mono text-amber-700" x-text="match.pet_id"></span></h3>
+                      <span x-html="confidenceBadge(match.confidence)"></span>
+                    </div>
+                    <div><span class="text-sm text-gray-500 block mb-1">相似度</span><div x-html="similarityBar(match.similarity)"></div></div>
+                    <div class="flex gap-3 flex-wrap">
+                      <div><span class="text-xs text-gray-400">主人反馈：</span><span x-html="getFeedbackBadge(match.owner_feedback)"></span></div>
+                      <div><span class="text-xs text-gray-400">审核状态：</span><span x-html="statusBadge(match.review_status || 'pending')"></span></div>
+                    </div>
+                  </div>
+                  <div class="flex sm:flex-col gap-3 sm:items-end justify-center">
+                    <template x-if="!match.owner_feedback || match.owner_feedback === 'pending'">
+                      <div class="flex sm:flex-col gap-2">
+                        <button @click="submitFeedback(match, 'confirmed')" :disabled="match._submitting" class="px-4 py-2 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 transition font-medium disabled:opacity-50 whitespace-nowrap">✅ 是我的宠物</button>
+                        <button @click="submitFeedback(match, 'rejected')" :disabled="match._submitting" class="px-4 py-2 bg-red-500 text-white text-sm rounded-lg hover:bg-red-600 transition font-medium disabled:opacity-50 whitespace-nowrap">❌ 不是我的宠物</button>
+                      </div>
+                    </template>
+                    <template x-if="match.owner_feedback === 'confirmed'">
+                      <div class="flex items-center gap-2 text-green-700 bg-green-50 px-4 py-2 rounded-lg text-sm font-medium">✅ 已确认是您的宠物</div>
+                    </template>
+                    <template x-if="match.owner_feedback === 'rejected'">
+                      <div class="flex items-center gap-2 text-red-700 bg-red-50 px-4 py-2 rounded-lg text-sm font-medium">❌ 已标记为非本人宠物</div>
+                    </template>
+                  </div>
+                </div>
+              </div>
+            </template>
+          </div>
+        </template>
+      </div>
+    </template>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-gray-900 text-gray-400 py-10 mt-12">
+    <div class="max-w-6xl mx-auto px-4 grid sm:grid-cols-3 gap-8 text-sm">
+      <div><h4 class="text-white font-bold mb-3">🐾 寻宠平台</h4><p>用AI技术守护每一只毛孩子，让走失宠物更快回家。</p></div>
+      <div><h4 class="text-white font-bold mb-3">快速链接</h4><ul class="space-y-1"><li><a href="register.html" class="hover:text-amber-400 transition">注册宠物</a></li><li><a href="lost.html" class="hover:text-amber-400 transition">发布寻宠</a></li><li><a href="clue.html" class="hover:text-amber-400 transition">提交线索</a></li></ul></div>
+      <div><h4 class="text-white font-bold mb-3">联系我们</h4><p>邮箱：support@petface.com</p><p>微信：PetFacePlatform</p></div>
+    </div>
+    <div class="text-center text-xs text-gray-600 mt-8 border-t border-gray-800 pt-6">&copy; 2026 寻宠平台 PetFace Rec. All rights reserved.</div>
+  </footer>
+
+  <script src="js/ui.js"></script>
+  <script type="module">
+    import { getMatches, submitFeedback as apiSubmitFeedback } from './js/api.js';
+    window.matchPage = function () {
+      return {
+        mobileOpen: false, loading: false, clueId: '', inputClueId: '', result: null,
+        autoRefreshTimer: null, autoRefreshCountdown: 0,
+        init() {
+          const id = new URLSearchParams(window.location.search).get('clue_id');
+          if (id) { this.clueId = id; this.loadMatches(id); }
+        },
+        get sortedMatches() {
+          if (!this.result || !this.result.matches) return [];
+          return this.result.matches.map(m => ({ ...m, _submitting: false })).sort((a, b) => (b.similarity || 0) - (a.similarity || 0));
+        },
+        async searchByInput() {
+          const id = this.inputClueId.trim();
+          if (!id) return;
+          this.clueId = id;
+          history.replaceState({}, '', `match.html?clue_id=${encodeURIComponent(id)}`);
+          await this.loadMatches(id);
+        },
+        async loadMatches(clueId) {
+          this.loading = true;
+          try {
+            this.result = await getMatches(clueId);
+            if (this.result.process_status !== 'processing' && this.result.process_status !== 'pending') this.stopAutoRefresh();
+          } catch (e) {
+            showToast('查询失败: ' + e.message, 'error'); this.result = null;
+          } finally { this.loading = false; }
+        },
+        async submitFeedback(match, type) {
+          match._submitting = true;
+          try {
+            const resp = await apiSubmitFeedback(match.match_id, { owner_feedback: type });
+            match.owner_feedback = type;
+            if (resp.review_status) match.review_status = resp.review_status;
+            showToast(type === 'confirmed' ? '已确认匹配' : '已标记为非本人宠物', 'success');
+          } catch (e) { showToast('提交反馈失败: ' + e.message, 'error'); }
+          finally { match._submitting = false; }
+        },
+        getFeedbackBadge(fb) {
+          const m = { confirmed: { l:'已确认', bg:'#dcfce7', fg:'#16a34a' }, rejected: { l:'已拒绝', bg:'#fde8e8', fg:'#dc2626' }, pending: { l:'待确认', bg:'#fef9c3', fg:'#ca8a04' } };
+          const s = m[fb] || m.pending;
+          return `<span style="background:${s.bg};color:${s.fg};padding:2px 8px;border-radius:10px;font-size:12px;font-weight:600">${s.l}</span>`;
+        },
+        startAutoRefresh() {
+          if (this.autoRefreshTimer) return;
+          this.autoRefreshCountdown = 15;
+          this.autoRefreshTimer = setInterval(() => {
+            if (--this.autoRefreshCountdown <= 0) { this.loadMatches(this.clueId); this.autoRefreshCountdown = 15; }
+          }, 1000);
+        },
+        stopAutoRefresh() { if (this.autoRefreshTimer) { clearInterval(this.autoRefreshTimer); this.autoRefreshTimer = null; this.autoRefreshCountdown = 0; } },
+      };
+    };
+  </script>
+</body>
+</html>

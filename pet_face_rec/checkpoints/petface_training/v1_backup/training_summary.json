@@ -1,0 +1,8 @@
+{
+  "num_classes": 12,
+  "train_samples": 240,
+  "val_samples": 96,
+  "best_acc": 12.5,
+  "best_stage": "B",
+  "best_epoch": 3
+}

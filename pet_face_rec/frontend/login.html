@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>寻宠平台 - 登录</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    body { background: linear-gradient(135deg, #0c1322 0%, #1a1a2e 50%, #16213e 100%); min-height: 100vh; }
+    .card { background: rgba(30, 41, 59, 0.8); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; }
+    .input { background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255,255,255,0.1); color: #e2e8f0; padding: 12px 16px; border-radius: 10px; font-size: 0.9rem; width: 100%; transition: border-color 0.2s; }
+    .input:focus { outline: none; border-color: #f97316; box-shadow: 0 0 0 3px rgba(249,115,22,0.1); }
+    .input::placeholder { color: #475569; }
+    .btn-primary { background: linear-gradient(135deg, #f97316, #ea580c); color: white; padding: 12px; border-radius: 10px; font-weight: 600; font-size: 0.95rem; width: 100%; border: none; cursor: pointer; transition: all 0.2s; }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(249,115,22,0.3); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .tab { padding: 8px 20px; border-radius: 8px; font-size: 0.9rem; cursor: pointer; transition: all 0.2s; color: #64748b; }
+    .tab.active { background: rgba(249,115,22,0.15); color: #fb923c; }
+    .error-msg { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.2); color: #f87171; padding: 10px 14px; border-radius: 8px; font-size: 0.85rem; }
+    .success-msg { background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.2); color: #4ade80; padding: 10px 14px; border-radius: 8px; font-size: 0.85rem; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .fade-in { animation: fadeIn 0.4s ease; }
+    .paw-bg { position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: 0.03; font-size: 120px; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 60px; }
+  </style>
+</head>
+<body class="flex items-center justify-center p-4" x-data="authPage()" x-init="checkLogin()">
+
+  <!-- Background paws -->
+  <div class="paw-bg">
+    <span>🐾</span><span>🐾</span><span>🐾</span><span>🐾</span><span>🐾</span>
+    <span>🐾</span><span>🐾</span><span>🐾</span><span>🐾</span><span>🐾</span>
+    <span>🐾</span><span>🐾</span><span>🐾</span><span>🐾</span><span>🐾</span>
+  </div>
+
+  <div class="w-full max-w-md relative z-10 fade-in">
+    <!-- Logo -->
+    <div class="text-center mb-8">
+      <div class="text-5xl mb-3">🐾</div>
+      <h1 class="text-2xl font-bold text-white">寻宠平台</h1>
+      <p class="text-dark-300 text-sm mt-1">用 AI 守护每一只毛孩子</p>
+    </div>
+
+    <div class="card p-6">
+      <!-- Tabs -->
+      <div class="flex gap-2 mb-6 bg-dark-800/50 rounded-lg p-1">
+        <button @click="mode = 'login'; error = ''" class="tab flex-1 text-center" :class="mode === 'login' && 'active'">
+          <i class="fas fa-sign-in-alt mr-1"></i> 登录
+        </button>
+        <button @click="mode = 'register'; error = ''" class="tab flex-1 text-center" :class="mode === 'register' && 'active'">
+          <i class="fas fa-user-plus mr-1"></i> 注册
+        </button>
+      </div>
+
+      <!-- Error -->
+      <div x-show="error" x-text="error" class="error-msg mb-4" x-transition></div>
+      <div x-show="success" x-text="success" class="success-msg mb-4" x-transition></div>
+
+      <!-- Login Form -->
+      <form x-show="mode === 'login'" @submit.prevent="doLogin()" class="space-y-4">
+        <div>
+          <label class="block text-sm text-dark-300 mb-1.5">用户名</label>
+          <div class="relative">
+            <i class="fas fa-user absolute left-4 top-1/2 -translate-y-1/2 text-dark-400 text-sm"></i>
+            <input type="text" x-model="loginForm.username" class="input pl-10" placeholder="请输入用户名" required>
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm text-dark-300 mb-1.5">密码</label>
+          <div class="relative">
+            <i class="fas fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-dark-400 text-sm"></i>
+            <input type="password" x-model="loginForm.password" class="input pl-10" placeholder="请输入密码" required>
+          </div>
+        </div>
+        <button type="submit" class="btn-primary" :disabled="loading">
+          <span x-show="!loading"><i class="fas fa-sign-in-alt mr-2"></i>登录</span>
+          <span x-show="loading"><i class="fas fa-spinner fa-spin mr-2"></i>登录中...</span>
+        </button>
+      </form>
+
+      <!-- Register Form -->
+      <form x-show="mode === 'register'" @submit.prevent="doRegister()" class="space-y-4">
+        <div>
+          <label class="block text-sm text-dark-300 mb-1.5">用户名</label>
+          <div class="relative">
+            <i class="fas fa-user absolute left-4 top-1/2 -translate-y-1/2 text-dark-400 text-sm"></i>
+            <input type="text" x-model="regForm.username" class="input pl-10" placeholder="3-32个字符" required>
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm text-dark-300 mb-1.5">昵称</label>
+          <div class="relative">
+            <i class="fas fa-smile absolute left-4 top-1/2 -translate-y-1/2 text-dark-400 text-sm"></i>
+            <input type="text" x-model="regForm.nickname" class="input pl-10" placeholder="选填，不填则使用用户名">
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm text-dark-300 mb-1.5">手机号</label>
+          <div class="relative">
+            <i class="fas fa-phone absolute left-4 top-1/2 -translate-y-1/2 text-dark-400 text-sm"></i>
+            <input type="tel" x-model="regForm.phone" class="input pl-10" placeholder="选填">
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm text-dark-300 mb-1.5">密码</label>
+          <div class="relative">
+            <i class="fas fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-dark-400 text-sm"></i>
+            <input type="password" x-model="regForm.password" class="input pl-10" placeholder="至少6位" required>
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm text-dark-300 mb-1.5">确认密码</label>
+          <div class="relative">
+            <i class="fas fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-dark-400 text-sm"></i>
+            <input type="password" x-model="regForm.confirm" class="input pl-10" placeholder="再次输入密码" required>
+          </div>
+        </div>
+        <button type="submit" class="btn-primary" :disabled="loading">
+          <span x-show="!loading"><i class="fas fa-user-plus mr-2"></i>注册</span>
+          <span x-show="loading"><i class="fas fa-spinner fa-spin mr-2"></i>注册中...</span>
+        </button>
+      </form>
+
+      <!-- Divider -->
+      <div class="flex items-center gap-3 my-5">
+        <div class="flex-1 h-px bg-white/5"></div>
+        <span class="text-xs text-dark-400">或</span>
+        <div class="flex-1 h-px bg-white/5"></div>
+      </div>
+
+      <!-- Quick actions -->
+      <div class="text-center">
+        <a href="/" class="text-sm text-dark-300 hover:text-brand-400 transition">
+          <i class="fas fa-home mr-1"></i> 返回首页
+        </a>
+      </div>
+    </div>
+
+    <!-- Already logged in -->
+    <div x-show="currentUser" class="card p-6 mt-4 text-center fade-in">
+      <div class="text-3xl mb-2">👋</div>
+      <p class="text-white font-medium" x-text="'欢迎回来，' + (currentUser?.nickname || currentUser?.username)"></p>
+      <div class="flex gap-3 mt-4 justify-center">
+        <a href="/" class="btn-primary text-center px-6 py-2.5 rounded-lg text-sm">进入首页</a>
+        <button @click="doLogout()" class="px-6 py-2.5 rounded-lg text-sm bg-dark-700 text-dark-200 hover:text-white transition">退出登录</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API = '';
+
+    function authPage() {
+      return {
+        mode: 'login',
+        loading: false,
+        error: '',
+        success: '',
+        currentUser: null,
+        loginForm: { username: '', password: '' },
+        regForm: { username: '', nickname: '', phone: '', password: '', confirm: '' },
+
+        checkLogin() {
+          const token = localStorage.getItem('petface_token');
+          const user = localStorage.getItem('petface_user');
+          if (token && user) {
+            this.currentUser = JSON.parse(user);
+            // Verify token is still valid
+            fetch(API + '/api/auth/me', { headers: { 'Authorization': 'Bearer ' + token } })
+              .then(r => { if (!r.ok) this.doLogout(); })
+              .catch(() => {});
+          }
+        },
+
+        async doLogin() {
+          this.error = '';
+          this.loading = true;
+          try {
+            const r = await fetch(API + '/api/auth/login', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(this.loginForm),
+            });
+            const d = await r.json();
+            if (!r.ok) { this.error = d.detail || '登录失败'; return; }
+            localStorage.setItem('petface_token', d.token);
+            localStorage.setItem('petface_user', JSON.stringify(d.user));
+            this.currentUser = d.user;
+            this.success = '登录成功！';
+            setTimeout(() => { window.location.href = '/'; }, 1000);
+          } catch (e) {
+            this.error = '网络错误，请重试';
+          } finally {
+            this.loading = false;
+          }
+        },
+
+        async doRegister() {
+          this.error = '';
+          this.success = '';
+          if (this.regForm.password !== this.regForm.confirm) {
+            this.error = '两次输入的密码不一致';
+            return;
+          }
+          if (this.regForm.password.length < 6) {
+            this.error = '密码至少需要6位';
+            return;
+          }
+          this.loading = true;
+          try {
+            const r = await fetch(API + '/api/auth/register', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                username: this.regForm.username,
+                password: this.regForm.password,
+                nickname: this.regForm.nickname,
+                phone: this.regForm.phone || null,
+              }),
+            });
+            const d = await r.json();
+            if (!r.ok) { this.error = d.detail || '注册失败'; return; }
+            localStorage.setItem('petface_token', d.token);
+            localStorage.setItem('petface_user', JSON.stringify(d.user));
+            this.currentUser = d.user;
+            this.success = '注册成功！正在跳转...';
+            setTimeout(() => { window.location.href = '/'; }, 1000);
+          } catch (e) {
+            this.error = '网络错误，请重试';
+          } finally {
+            this.loading = false;
+          }
+        },
+
+        doLogout() {
+          localStorage.removeItem('petface_token');
+          localStorage.removeItem('petface_user');
+          this.currentUser = null;
+          this.success = '已退出登录';
+        },
+      };
+    }
+  </script>
+</body>
+</html>

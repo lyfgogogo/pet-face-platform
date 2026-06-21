@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>寻宠平台 - 用AI守护每一只毛孩子</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            amber: { 50:'#fffbeb',100:'#fef3c7',200:'#fde68a',300:'#fcd34d',400:'#fbbf24',500:'#f59e0b',600:'#d97706',700:'#b45309',800:'#92400e',900:'#78350f' }
+          }
+        }
+      }
+    }
+  </script>
+  <script src="/js/auth.js"></script>
+</head>
+<body class="bg-gray-50 text-gray-800 antialiased" x-data="{ mobileOpen: false }">
+
+  <!-- Sticky Navbar -->
+  <nav class="sticky top-0 z-50 bg-white/90 backdrop-blur shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 flex items-center justify-between h-16">
+      <a href="index.html" class="flex items-center gap-2 text-xl font-bold text-amber-600">
+        🐾 <span>寻宠平台</span>
+      </a>
+      <div class="hidden md:flex items-center gap-6 text-sm font-medium">
+        <a href="index.html" class="text-amber-600 border-b-2 border-amber-500 pb-0.5">首页</a>
+        <a href="register.html" class="hover:text-amber-600 transition">注册宠物</a>
+        <a href="lost.html" class="hover:text-amber-600 transition">发布寻宠</a>
+        <a href="clue.html" class="hover:text-amber-600 transition">提交线索</a>
+        <a href="my.html" class="hover:text-amber-600 transition">个人中心</a>
+      </div>
+      <div id="auth-nav"></div>
+      <button @click="mobileOpen = !mobileOpen" class="md:hidden text-2xl text-gray-600">☰</button>
+    </div>
+    <!-- Mobile menu -->
+    <div x-show="mobileOpen" x-transition class="md:hidden bg-white border-t px-4 pb-4 space-y-2 text-sm font-medium">
+      <a href="index.html" class="block py-2 text-amber-600">首页</a>
+      <a href="register.html" class="block py-2 hover:text-amber-600">注册宠物</a>
+      <a href="lost.html" class="block py-2 hover:text-amber-600">发布寻宠</a>
+      <a href="clue.html" class="block py-2 hover:text-amber-600">提交线索</a>
+      <a href="my.html" class="block py-2 hover:text-amber-600">个人中心</a>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <section class="relative overflow-hidden bg-gradient-to-br from-amber-400 via-orange-300 to-yellow-200">
+    <div class="absolute inset-0 opacity-10 text-[12rem] flex items-center justify-center select-none pointer-events-none">🐕 🐈 🐾</div>
+    <div class="max-w-4xl mx-auto px-4 py-20 md:py-28 text-center relative z-10">
+      <h1 class="text-3xl sm:text-4xl md:text-5xl font-extrabold text-gray-900 mb-4 animate__animated animate__fadeInDown">
+        🐾 用AI守护每一只毛孩子
+      </h1>
+      <p class="text-base sm:text-lg md:text-xl text-gray-700 mb-8 max-w-2xl mx-auto animate__animated animate__fadeInUp">
+        基于脸部识别技术，帮助走失宠物找到回家的路
+      </p>
+      <div class="flex flex-col sm:flex-row gap-4 justify-center animate__animated animate__fadeInUp" style="animation-delay:.3s">
+        <a href="lost.html" class="px-8 py-3 rounded-full bg-amber-600 text-white font-semibold shadow-lg hover:bg-amber-700 hover:shadow-xl transition transform hover:-translate-y-0.5">
+          🔍 发布寻宠信息
+        </a>
+        <a href="clue.html" class="px-8 py-3 rounded-full border-2 border-amber-700 text-amber-800 font-semibold hover:bg-amber-100 transition transform hover:-translate-y-0.5">
+          🐱 我发现了一只猫
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Stats Section -->
+  <section class="py-12 bg-white">
+    <div class="max-w-5xl mx-auto px-4 grid grid-cols-3 gap-6 text-center">
+      <div>
+        <p class="text-3xl md:text-4xl font-extrabold text-amber-600">12,840</p>
+        <p class="text-sm text-gray-500 mt-1">🐾 已注册宠物</p>
+      </div>
+      <div>
+        <p class="text-3xl md:text-4xl font-extrabold text-amber-600">3,276</p>
+        <p class="text-sm text-gray-500 mt-1">✅ 成功匹配</p>
+      </div>
+      <div>
+        <p class="text-3xl md:text-4xl font-extrabold text-amber-600">892</p>
+        <p class="text-sm text-gray-500 mt-1">🔎 活跃寻找</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- How It Works -->
+  <section class="py-16 bg-gray-50">
+    <div class="max-w-5xl mx-auto px-4">
+      <h2 class="text-2xl md:text-3xl font-bold text-center mb-12">🐾 使用流程</h2>
+      <div class="grid md:grid-cols-3 gap-8">
+        <div class="bg-white rounded-2xl shadow p-6 text-center hover:shadow-lg transition">
+          <div class="text-4xl mb-4">📸</div>
+          <h3 class="text-lg font-bold mb-2 text-amber-700">Step 1：注册宠物</h3>
+          <p class="text-gray-500 text-sm">上传宠物照片，建立专属面部档案，为找回做好准备。</p>
+        </div>
+        <div class="bg-white rounded-2xl shadow p-6 text-center hover:shadow-lg transition">
+          <div class="text-4xl mb-4">📢</div>
+          <h3 class="text-lg font-bold mb-2 text-amber-700">Step 2：发布走失</h3>
+          <p class="text-gray-500 text-sm">填写走失时间、地点等信息，快速发布寻宠启事。</p>
+        </div>
+        <div class="bg-white rounded-2xl shadow p-6 text-center hover:shadow-lg transition">
+          <div class="text-4xl mb-4">🤖</div>
+          <h3 class="text-lg font-bold mb-2 text-amber-700">Step 3：AI匹配</h3>
+          <p class="text-gray-500 text-sm">线索提交后系统自动进行面部匹配，第一时间通知主人。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Recent Lost Pets -->
+  <section class="py-16 bg-white">
+    <div class="max-w-6xl mx-auto px-4">
+      <h2 class="text-2xl md:text-3xl font-bold text-center mb-10">😿 最新寻宠信息</h2>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <template x-for="i in 3" :key="i">
+          <div class="bg-gray-50 rounded-2xl shadow overflow-hidden hover:shadow-lg transition group">
+            <div class="h-48 bg-gradient-to-br from-amber-100 to-orange-100 flex items-center justify-center text-5xl group-hover:scale-105 transition-transform duration-300">
+              <span x-text="['🐱','🐕','🐈‍⬛'][i-1]"></span>
+            </div>
+            <div class="p-4">
+              <h3 class="font-bold text-lg mb-1" x-text="['橘猫 · 小橘','金毛 · 旺财','黑猫 · 煤球'][i-1]"></h3>
+              <p class="text-gray-500 text-sm mb-2">走失于 <span x-text="['朝阳公园附近','海淀区中关村','浦东新区'][i-1]"></span></p>
+              <span class="inline-block text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full">🔴 寻找中</span>
+            </div>
+          </div>
+        </template>
+      </div>
+      <div class="text-center mt-8">
+        <a href="lost.html" class="text-amber-600 font-semibold hover:underline">查看全部寻宠信息 →</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="bg-gray-900 text-gray-400 py-10">
+    <div class="max-w-6xl mx-auto px-4 grid sm:grid-cols-3 gap-8 text-sm">
+      <div>
+        <h4 class="text-white font-bold mb-3">🐾 寻宠平台</h4>
+        <p>用AI技术守护每一只毛孩子，让走失宠物更快回家。</p>
+      </div>
+      <div>
+        <h4 class="text-white font-bold mb-3">快速链接</h4>
+        <ul class="space-y-1">
+          <li><a href="register.html" class="hover:text-amber-400 transition">注册宠物</a></li>
+          <li><a href="lost.html" class="hover:text-amber-400 transition">发布寻宠</a></li>
+          <li><a href="clue.html" class="hover:text-amber-400 transition">提交线索</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 class="text-white font-bold mb-3">联系我们</h4>
+        <p>邮箱：support@petface.com</p>
+        <p>微信：PetFacePlatform</p>
+      </div>
+    </div>
+    <div class="text-center text-xs text-gray-600 mt-8 border-t border-gray-800 pt-6">
+      &copy; 2026 寻宠平台 PetFace Rec. All rights reserved. Made with ❤️ for every furry friend.
+    </div>
+  </footer>
+
+  <script src="js/ui.js"></script>
+</body>
+</html>

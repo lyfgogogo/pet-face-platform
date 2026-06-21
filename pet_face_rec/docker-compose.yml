@@ -1,0 +1,151 @@
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "28200:80"
+    volumes:
+      - ./docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./frontend:/usr/share/nginx/html:ro
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    volumes:
+      - ./api:/app/api:ro
+      - ./configs:/app/configs:ro
+    environment:
+      DATABASE_URL: mysql+pymysql://petface:petface@mysql:3306/petface
+      AI_SERVICE_URL: http://ai:8001
+      OBJECT_STORAGE_MODE: s3
+      OBJECT_STORAGE_BUCKET: petface
+      OBJECT_STORAGE_ENDPOINT: http://minio:9000
+      OBJECT_STORAGE_PUBLIC_BASE_URL: http://localhost:${PETFACE_MINIO_API_PORT:-19000}/petface
+      OBJECT_STORAGE_ACCESS_KEY: minioadmin
+      OBJECT_STORAGE_SECRET_KEY: minioadmin
+    depends_on:
+      - mysql
+      - redis
+      - minio
+    ports:
+      - "${PETFACE_BACKEND_PORT:-18000}:8000"
+
+  retry-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    command: ["python", "-m", "api.retry_worker"]
+    environment:
+      DATABASE_URL: mysql+pymysql://petface:petface@mysql:3306/petface
+      AI_SERVICE_URL: http://ai:8001
+      OBJECT_STORAGE_MODE: s3
+      OBJECT_STORAGE_BUCKET: petface
+      OBJECT_STORAGE_ENDPOINT: http://minio:9000
+      OBJECT_STORAGE_PUBLIC_BASE_URL: http://localhost:${PETFACE_MINIO_API_PORT:-19000}/petface
+      OBJECT_STORAGE_ACCESS_KEY: minioadmin
+      OBJECT_STORAGE_SECRET_KEY: minioadmin
+    depends_on:
+      - mysql
+      - redis
+      - minio
+      - ai
+    restart: unless-stopped
+
+  ai:
+    build:
+      context: .
+      dockerfile: Dockerfile.ai
+    volumes:
+      - ./api:/app/api:ro
+      - ./configs:/app/configs:ro
+      - ./infer_with_detector.py:/app/infer_with_detector.py:ro
+      - ./build_gallery.py:/app/build_gallery.py:ro
+      - ./quality_check.py:/app/quality_check.py:ro
+    environment:
+      PETFACE_GALLERY_BACKEND: milvus
+      PETFACE_JSON_GALLERY_FALLBACK: "false"
+      PETFACE_DET_CONF: "0.05"
+      MILVUS_HOST: milvus
+      MILVUS_PORT: 19530
+      PETFACE_DETECTOR_CKPT: /app/checkpoints/detector_petface/best.pth
+      PETFACE_RECOGNIZER_CKPT: /app/checkpoints/petface_training/best_model.pth
+    depends_on:
+      - milvus
+    ports:
+      - "${PETFACE_AI_PORT:-18001}:8001"
+
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: petface
+      MYSQL_USER: petface
+      MYSQL_PASSWORD: petface
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "${PETFACE_MYSQL_PORT:-13306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "${PETFACE_REDIS_PORT:-16379}:6379"
+
+  etcd:
+    image: quay.io/coreos/etcd:v3.5.5
+    entrypoint: ["etcd"]
+    command:
+      - --advertise-client-urls=http://etcd:2379
+      - --listen-client-urls=http://0.0.0.0:2379
+      - --data-dir=/etcd
+    volumes:
+      - etcd_data:/etcd
+
+  minio:
+    image: minio/minio:RELEASE.2024-03-30T09-41-56Z
+    command: minio server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - "${PETFACE_MINIO_API_PORT:-19000}:9000"
+      - "${PETFACE_MINIO_CONSOLE_PORT:-19001}:9001"
+    volumes:
+      - minio_data:/data
+
+  minio-init:
+    image: minio/mc:RELEASE.2024-03-30T15-29-52Z
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      until mc alias set local http://minio:9000 minioadmin minioadmin; do sleep 2; done;
+      mc mb -p local/petface || true;
+      mc anonymous set public local/petface || true;
+      exit 0;
+      "
+
+  milvus:
+    image: milvusdb/milvus:v2.4.6
+    command: ["milvus", "run", "standalone"]
+    environment:
+      ETCD_ENDPOINTS: etcd:2379
+      MINIO_ADDRESS: minio:9000
+    ports:
+      - "${PETFACE_MILVUS_PORT:-19530}:19530"
+      - "${PETFACE_MILVUS_METRICS:-9091}:9091"
+    volumes:
+      - milvus_data:/var/lib/milvus
+    depends_on:
+      - etcd
+      - minio
+      - minio-init
+
+volumes:
+  mysql_data:
+  etcd_data:
+  minio_data:
+  milvus_data:

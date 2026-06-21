@@ -1,0 +1,17 @@
+{
+  "model_version": "resnet18_v2",
+  "backbone": "ResNet-18 (pretrained)",
+  "img_size": 224,
+  "embedding_size": 512,
+  "arc_margin": 0.3,
+  "arc_scale": 30.0,
+  "warmup_epochs": 5,
+  "num_classes": 433,
+  "train_samples": 10035,
+  "val_samples": 866,
+  "best_acc": 93.99538106235566,
+  "best_stage": "B",
+  "best_epoch": 50,
+  "stage_b_epochs": 50,
+  "stage_c_epochs": 10
+}

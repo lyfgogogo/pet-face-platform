@@ -1,0 +1,9 @@
+{
+  "detector_train_images": 240,
+  "detector_val_images": 96,
+  "num_classes": 12,
+  "train_samples": 240,
+  "val_samples": 96,
+  "source": "Oxford-IIIT Pet cats",
+  "note": "Bootstrap cat weights using breed-supervised face crops."
+}

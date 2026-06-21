@@ -1,0 +1,72 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+
+# Virtual environments
+venv/
+env/
+.venv/
+.venv-linux/
+.env
+.env.*
+!.env.example
+
+# IDE and notebooks
+.vscode/
+.idea/
+.ipynb_checkpoints/
+*.ipynb
+*.swp
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Models and large datasets
+checkpoints/**/*.pth
+!checkpoints/**/*.json
+data/raw/
+data/raw_hf/
+data/processed/
+data/petface_cat/
+data/petface_detection/
+*.zip
+*.pt
+
+# Hermes agent
+.hermes/
+
+# Dataset cache
+dataset_cache/
+
+# Local runtime data
+uploads/oss/
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# Generated outputs
+results/report_visuals/
+results/*.html
+results/*.png
+results/*.jpg
+test_input/detected_results/
+test_output/
+test_outputs/
+test_results/
+
+# Docker and service state
+mysql_data/
+milvus_data/
+minio_data/
+etcd_data/
+
+# Temporary inspection scripts
+inspect_all_models.py
+inspect_kaggle_arch.py

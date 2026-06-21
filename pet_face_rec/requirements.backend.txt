@@ -1,0 +1,8 @@
+fastapi==0.111.0
+uvicorn[standard]==0.30.1
+httpx==0.27.0
+SQLAlchemy==2.0.31
+python-multipart==0.0.9
+PyMySQL==1.1.1
+cryptography==43.0.1
+boto3==1.34.131

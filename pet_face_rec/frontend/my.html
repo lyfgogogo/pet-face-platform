@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>个人中心 - 寻宠平台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <link rel="stylesheet" href="css/style.css">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            amber: { 50:'#fffbeb',100:'#fef3c7',200:'#fde68a',300:'#fcd34d',400:'#fbbf24',500:'#f59e0b',600:'#d97706',700:'#b45309',800:'#92400e',900:'#78350f' }
+          }
+        }
+      }
+    }
+  </script>
+  <script src="/js/auth.js"></script>
+</head>
+<body class="bg-gray-50 text-gray-800 antialiased" x-data="profileApp()" x-init="init()">
+
+  <!-- Navbar -->
+  <nav class="sticky top-0 z-50 bg-white/90 backdrop-blur shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 flex items-center justify-between h-16">
+      <a href="index.html" class="flex items-center gap-2 text-xl font-bold text-amber-600">🐾 <span>寻宠平台</span></a>
+      <div class="hidden md:flex items-center gap-6 text-sm font-medium">
+        <a href="index.html" class="hover:text-amber-600 transition">首页</a>
+        <a href="register.html" class="hover:text-amber-600 transition">注册宠物</a>
+        <a href="lost.html" class="hover:text-amber-600 transition">发布寻宠</a>
+        <a href="clue.html" class="hover:text-amber-600 transition">提交线索</a>
+        <a href="my.html" class="text-amber-600 border-b-2 border-amber-500 pb-0.5">个人中心</a>
+      </div>
+      <div id="auth-nav"></div>
+      <button @click="mobileOpen = !mobileOpen" class="md:hidden text-2xl text-gray-600">☰</button>
+    </div>
+    <div x-show="mobileOpen" x-transition class="md:hidden bg-white border-t px-4 pb-4 space-y-2 text-sm font-medium">
+      <a href="index.html" class="block py-2 hover:text-amber-600">首页</a>
+      <a href="register.html" class="block py-2 hover:text-amber-600">注册宠物</a>
+      <a href="lost.html" class="block py-2 hover:text-amber-600">发布寻宠</a>
+      <a href="clue.html" class="block py-2 hover:text-amber-600">提交线索</a>
+      <a href="my.html" class="block py-2 text-amber-600">个人中心</a>
+    </div>
+  </nav>
+
+  <!-- Page Header -->
+  <section class="bg-gradient-to-br from-amber-400 via-orange-300 to-yellow-200 py-10">
+    <div class="max-w-4xl mx-auto px-4 text-center">
+      <h1 class="text-3xl font-extrabold text-gray-900 mb-2">👤 个人中心</h1>
+      <p class="text-gray-700">管理您的宠物信息与寻宠记录</p>
+    </div>
+  </section>
+
+  <main class="max-w-4xl mx-auto px-4 py-10 space-y-8">
+
+    <!-- Account Card -->
+    <div class="bg-white rounded-2xl shadow p-6">
+      <h2 class="text-lg font-bold text-amber-700 mb-4">📋 账户信息</h2>
+      <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+        <label class="text-sm text-gray-500 shrink-0">用户 ID：</label>
+        <input type="text" x-model="ownerId" readonly
+          class="flex-1 bg-gray-100 border border-gray-200 rounded-lg px-3 py-2 text-sm font-mono text-gray-700">
+      </div>
+      <template x-if="!editing">
+        <div class="mt-4 flex gap-3">
+          <button @click="editing = true; newId = ownerId"
+            class="px-4 py-2 bg-amber-500 text-white text-sm rounded-lg hover:bg-amber-600 transition">修改 ID</button>
+          <button @click="copyId()"
+            class="px-4 py-2 bg-gray-200 text-gray-700 text-sm rounded-lg hover:bg-gray-300 transition">复制 ID</button>
+        </div>
+      </template>
+      <template x-if="editing">
+        <div class="mt-4 space-y-3">
+          <input type="text" x-model="newId" placeholder="输入新的用户 ID"
+            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-amber-400 focus:border-amber-400 outline-none">
+          <div class="flex gap-3">
+            <button @click="saveId()"
+              class="px-4 py-2 bg-green-500 text-white text-sm rounded-lg hover:bg-green-600 transition">保存</button>
+            <button @click="editing = false"
+              class="px-4 py-2 bg-gray-200 text-gray-700 text-sm rounded-lg hover:bg-gray-300 transition">取消</button>
+          </div>
+        </div>
+      </template>
+      <p x-show="copied" x-transition class="text-green-600 text-sm mt-2">✅ 已复制到剪贴板</p>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="bg-white rounded-2xl shadow p-6">
+      <h2 class="text-lg font-bold text-amber-700 mb-4">⚡ 快捷操作</h2>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <a href="register.html" class="flex flex-col items-center gap-2 p-4 rounded-xl bg-amber-50 hover:bg-amber-100 transition">
+          <span class="text-3xl">🐾</span>
+          <span class="text-sm font-medium text-amber-800">注册新宠物</span>
+        </a>
+        <a href="lost.html" class="flex flex-col items-center gap-2 p-4 rounded-xl bg-red-50 hover:bg-red-100 transition">
+          <span class="text-3xl">📢</span>
+          <span class="text-sm font-medium text-red-800">发布寻宠</span>
+        </a>
+        <a href="clue.html" class="flex flex-col items-center gap-2 p-4 rounded-xl bg-blue-50 hover:bg-blue-100 transition">
+          <span class="text-3xl">🔍</span>
+          <span class="text-sm font-medium text-blue-800">提交线索</span>
+        </a>
+        <a href="match.html" class="flex flex-col items-center gap-2 p-4 rounded-xl bg-green-50 hover:bg-green-100 transition">
+          <span class="text-3xl">🤖</span>
+          <span class="text-sm font-medium text-green-800">查询匹配</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- My Pets -->
+    <div class="bg-white rounded-2xl shadow p-6">
+      <h2 class="text-lg font-bold text-amber-700 mb-4">🐱 我的宠物</h2>
+      <div class="text-center py-8 text-gray-400">
+        <p class="text-4xl mb-3">🚧</p>
+        <p>功能开发中，敬请期待</p>
+      </div>
+    </div>
+
+    <!-- My Lost Reports -->
+    <div class="bg-white rounded-2xl shadow p-6">
+      <h2 class="text-lg font-bold text-amber-700 mb-4">📢 我的寻宠</h2>
+      <div class="text-center py-8 text-gray-400">
+        <p class="text-4xl mb-3">🚧</p>
+        <p>功能开发中，敬请期待</p>
+      </div>
+    </div>
+
+    <!-- My Clues -->
+    <div class="bg-white rounded-2xl shadow p-6">
+      <h2 class="text-lg font-bold text-amber-700 mb-4">🔎 我的线索</h2>
+      <div class="text-center py-8 text-gray-400">
+        <p class="text-4xl mb-3">🚧</p>
+        <p>功能开发中，敬请期待</p>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-gray-900 text-gray-400 py-10">
+    <div class="max-w-6xl mx-auto px-4 grid sm:grid-cols-3 gap-8 text-sm">
+      <div>
+        <h4 class="text-white font-bold mb-3">🐾 寻宠平台</h4>
+        <p>用AI技术守护每一只毛孩子，让走失宠物更快回家。</p>
+      </div>
+      <div>
+        <h4 class="text-white font-bold mb-3">快速链接</h4>
+        <ul class="space-y-1">
+          <li><a href="register.html" class="hover:text-amber-400 transition">注册宠物</a></li>
+          <li><a href="lost.html" class="hover:text-amber-400 transition">发布寻宠</a></li>
+          <li><a href="clue.html" class="hover:text-amber-400 transition">提交线索</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 class="text-white font-bold mb-3">联系我们</h4>
+        <p>邮箱：support@petface.com</p>
+        <p>微信：PetFacePlatform</p>
+      </div>
+    </div>
+    <div class="text-center text-xs text-gray-600 mt-8 border-t border-gray-800 pt-6">
+      &copy; 2026 寻宠平台 PetFace Rec. All rights reserved. Made with ❤️ for every furry friend.
+    </div>
+  </footer>
+
+  <script type="module">
+    import { getOwnerId, setOwnerId } from './js/api.js';
+
+    window.profileApp = () => ({
+      ownerId: '',
+      editing: false,
+      newId: '',
+      copied: false,
+      mobileOpen: false,
+      init() {
+        this.ownerId = getOwnerId();
+      },
+      saveId() {
+        if (this.newId.trim()) {
+          setOwnerId(this.newId.trim());
+          this.ownerId = this.newId.trim();
+        }
+        this.editing = false;
+      },
+      copyId() {
+        navigator.clipboard.writeText(this.ownerId).then(() => {
+          this.copied = true;
+          setTimeout(() => this.copied = false, 2000);
+        });
+      }
+    });
+  </script>
+  <script src="js/ui.js"></script>
+</body>
+</html>

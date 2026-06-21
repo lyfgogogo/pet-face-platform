@@ -1,0 +1,17 @@
+{
+  "best_accuracy": "XX.XX%",
+  "total_epochs": 100,
+  "model_architecture": "LegacyFaceNetCBAM + ArcFace + CenterLoss",
+  "num_classes": 228,
+  "embedding_dim": 512,
+  "checkpoint_files": [
+    "epoch_050.pth",
+    "epoch_080.pth",
+    "epoch_100.pth",
+    "epoch_060.pth",
+    "epoch_070.pth",
+    "last_checkpoint.pth",
+    "epoch_090.pth",
+    "best_model.pth"
+  ]
+}

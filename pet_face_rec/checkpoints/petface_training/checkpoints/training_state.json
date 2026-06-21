@@ -1,0 +1,13 @@
+{
+  "current_stage": "C",
+  "current_epoch": 10,
+  "stage_epochs": 10,
+  "best_state": {
+    "best_acc": 93.99538106235566,
+    "stage": "B",
+    "epoch": 50
+  },
+  "history_length": 60,
+  "resumed_from": null,
+  "updated_at": 1780157228
+}

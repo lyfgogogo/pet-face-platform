@@ -1,0 +1,56 @@
+.git
+.gitignore
+.venv
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+*.log
+*.tmp
+*.bak
+*.zip
+
+archive/
+backups/
+backend/
+docs/
+results/
+uploads/
+report_visuals/
+test_output/
+test_outputs/
+test_results/
+
+# Large directories
+data/
+dataset_cache/
+.kaggle/
+
+# Only keep what's needed
+checkpoints/bootstrap_pretrained/
+checkpoints/detector_petface/latest.pth
+checkpoints/petface_training/latest_model.pth
+checkpoints/petface_training/v1_backup/
+checkpoints/petface_training/split.json
+checkpoints/petface_training/training_history.json
+checkpoints/petface_training/training_summary.zip
+checkpoints/petface_training/checkpoints/
+checkpoints/local_gallery.json
+checkpoints/kaggle_training/
+
+# Frontend is mounted as volume
+frontend/
+
+# Training scripts
+kaggle_*.py
+phase1_*.py
+promote_*.py
+baseline_*.py
+smoke_*.py
+quality_*.py
+prepare_*.py
+train_*.py
+
+# Results and temp
+*.db
+results/

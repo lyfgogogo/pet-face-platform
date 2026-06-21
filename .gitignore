@@ -1,0 +1,67 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+*.egg
+.venv/
+venv/
+env/
+
+# Model checkpoints & weights
+*.pth
+*.pt
+*.onnx
+*.bin
+*.h5
+*.hdf5
+*.ckpt
+*.pkl
+*.pickle
+
+# Datasets & large data
+*.zip
+*.tar.gz
+*.tar
+*.rar
+*.7z
+*.csv
+*.tsv
+
+# Images (dataset images, not UI assets)
+*.jpg
+*.jpeg
+*.png
+*.bmp
+*.tiff
+
+# Logs & temp
+*.log
+*.tmp
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.iml
+
+# Node
+node_modules/
+
+# Environment
+.env
+.env.local
+
+# WorkBuddy workspace data
+WorkBuddy/
+
+# Keepalive
+keepalive.html
+keepalive.js
+
+# Desktop shortcuts
+Desktop/
